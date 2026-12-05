@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="睡眠ログ" />
+  <title>睡眠ログ</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3094/3094837.png" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="app-container">
+    <!-- ヘッダー -->
+    <header class="app-header">
+      <h1>睡眠ログ</h1>
+      <nav class="tab-nav">
+        <button id="tab-input" class="tab-btn active" data-page="0">記入する</button>
+        <button id="tab-view" class="tab-btn" data-page="1">記録をみる</button>
+        <div class="tab-indicator" id="tab-indicator"></div>
+      </nav>
+    </header>
+
+    <!-- 横スワイプ可能なメイン領域 -->
+    <main class="swipe-wrapper" id="swipe-wrapper">
+      
+      <!-- ページ1：記入ページ -->
+      <section class="page page-input" id="page-input">
+        <div class="card">
+          <label class="field-label" for="input-date">対象日（起きた日）</label>
+          <input type="date" id="input-date" class="date-input" />
+        </div>
+
+        <!-- 本眠 -->
+        <div class="card">
+          <div class="card-header">
+            <span class="badge badge-main">本眠</span>
+            <span class="duration-preview" id="preview-main">--:--</span>
+          </div>
+          <div class="time-row">
+            <div class="time-col">
+              <label for="main-start">寝た時間</label>
+              <input type="time" id="main-start" class="time-input" />
+            </div>
+            <span class="arrow">→</span>
+            <div class="time-col">
+              <label for="main-end">起きた時間</label>
+              <input type="time" id="main-end" class="time-input" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 追記（E・F列） -->
+        <div id="sub1-container" class="card hidden">
+          <div class="card-header">
+            <span class="badge badge-sub">追記（昼寝など）</span>
+            <span class="duration-preview" id="preview-sub1">--:--</span>
+          </div>
+          <div class="time-row">
+            <div class="time-col">
+              <label for="sub1-start">寝た時間</label>
+              <input type="time" id="sub1-start" class="time-input" />
+            </div>
+            <span class="arrow">→</span>
+            <div class="time-col">
+              <label for="sub1-end">起きた時間</label>
+              <input type="time" id="sub1-end" class="time-input" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 再追記（G・H列） -->
+        <div id="sub2-container" class="card hidden">
+          <div class="card-header">
+            <span class="badge badge-sub2">再追記</span>
+            <span class="duration-preview" id="preview-sub2">--:--</span>
+          </div>
+          <div class="time-row">
+            <div class="time-col">
+              <label for="sub2-start">寝た時間</label>
+              <input type="time" id="sub2-start" class="time-input" />
+            </div>
+            <span class="arrow">→</span>
+            <div class="time-col">
+              <label for="sub2-end">起きた時間</label>
+              <input type="time" id="sub2-end" class="time-input" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 展開ボタン群 -->
+        <div class="add-buttons">
+          <button type="button" id="btn-toggle-sub1" class="btn-outline">＋ 睡眠を追加</button>
+          <button type="button" id="btn-toggle-sub2" class="btn-outline">＋ 睡眠をさらに追加</button>
+        </div>
+
+        <!-- 送信ボタン -->
+        <button type="button" id="btn-submit" class="btn-primary">スプレッドシートに送信</button>
+
+        <!-- 送信完了メッセージ -->
+        <div id="result-banner" class="result-banner hidden"></div>
+      </section>
+
+      <!-- ページ2：記録をみるページ -->
+      <section class="page page-view" id="page-view">
+        <!-- 今日のサマリー -->
+        <div class="card today-card">
+          <div class="today-header">
+            <span class="today-title" id="today-summary-date">今日の睡眠</span>
+            <button type="button" id="btn-refresh" class="btn-refresh" title="最新データを取得">↻ 更新</button>
+          </div>
+          <div class="today-total" id="today-total-time">--:--</div>
+          <div class="today-details" id="today-time-details">記録がありません</div>
+        </div>
+
+        <!-- 月切り替えナビ -->
+        <div class="month-nav">
+          <button type="button" id="btn-prev-month" class="month-btn">◀ 前月</button>
+          <span id="current-month-label" class="month-label">2026年 12月</span>
+          <button type="button" id="btn-next-month" class="month-btn">翌月 ▶</button>
+        </div>
+
+        <!-- 週間ごとのテーブル表示エリア -->
+        <div id="weeks-container" class="weeks-container"></div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ローディングオーバーレイ -->
+  <div id="loading-overlay" class="loading-overlay hidden">
+    <div class="spinner"></div>
+    <p id="loading-text">通信中...</p>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

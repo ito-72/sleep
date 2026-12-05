@@ -1,0 +1,16 @@
+{
+  "name": "睡眠ログ",
+  "short_name": "睡眠ログ",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/3094/3094837.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
