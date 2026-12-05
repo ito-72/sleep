@@ -86,6 +86,7 @@ body {
   display: flex;
   flex: 1;
   overflow-x: auto;
+  overflow-y: hidden;
   scroll-snap-type: x mandatory;
   scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
@@ -97,11 +98,31 @@ body {
 
 .page {
   width: 100%;
+  height: 100%;
   flex-shrink: 0;
   scroll-snap-align: start;
+}
+
+/* ページ1：記入ページ（全体スクロール） */
+.page-input {
   overflow-y: auto;
   padding: 16px;
   padding-bottom: 40px;
+}
+
+/* ページ2：記録をみるページ（上部固定＋下部テーブルのみスクロール） */
+.page-view {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 16px 16px 0;
+}
+
+.weeks-container {
+  flex: 1;
+  overflow-y: auto;
+  padding-bottom: 40px;
+  -webkit-overflow-scrolling: touch;
 }
 
 /* カード共通 */
@@ -275,10 +296,12 @@ body {
   font-size: 15px;
 }
 
-/* 記録をみるページ：今日のサマリー */
+/* 記録をみるページ：上部固定サマリー */
 .today-card {
+  flex-shrink: 0;
   background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
   border-color: var(--accent-dark);
+  margin-bottom: 0;
 }
 
 .today-header {
@@ -304,21 +327,21 @@ body {
 }
 
 .today-total {
-  font-size: 34px;
+  font-size: 32px;
   font-weight: 800;
-  margin: 6px 0;
+  margin: 4px 0;
   font-variant-numeric: tabular-nums;
 }
 
 .today-details {
   font-size: 13px;
   color: var(--text-sub);
-  line-height: 1.5;
+  line-height: 1.4;
 }
 
 .today-goal-badge {
-  margin-top: 10px;
-  padding-top: 8px;
+  margin-top: 8px;
+  padding-top: 6px;
   border-top: 1px solid rgba(51, 65, 85, 0.7);
   font-size: 12px;
   color: var(--text-sub);
@@ -327,12 +350,14 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/* 月ナビゲーション */
+/* 月ナビゲーション（上部固定） */
 .month-nav {
+  flex-shrink: 0;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin: 16px 0 12px;
+  padding: 12px 0;
+  background-color: var(--bg-color);
 }
 
 .month-btn {
@@ -378,7 +403,7 @@ body {
 
 .sleep-table th,
 .sleep-table td {
-  padding: 8px 6px;
+  padding: 9px 6px;
   text-align: center;
   border-bottom: 1px solid rgba(51, 65, 85, 0.5);
 }
@@ -390,16 +415,31 @@ body {
   background-color: rgba(15, 23, 42, 0.3);
 }
 
+.sleep-table tbody tr {
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
 .sleep-table tr:last-child td {
   border-bottom: none;
 }
 
-.sleep-table tr.is-today {
-  background-color: rgba(56, 189, 248, 0.12);
+/* 当日行の目印（左端に細い水色ライン） */
+.sleep-table tr.is-today td:first-child {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+/* タップで選択中の行のハイライト */
+.sleep-table tr.is-selected {
+  background-color: rgba(56, 189, 248, 0.2);
 }
 
 .sleep-table tr.is-other-month td {
   opacity: 0.45;
+}
+
+.sleep-table tr.is-other-month.is-selected td {
+  opacity: 0.85;
 }
 
 .col-date {

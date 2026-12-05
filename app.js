@@ -4,6 +4,8 @@ const WEEKDAYS_JP = ['日', '月', '火', '水', '木', '金', '土'];
 
 // 状態管理
 const todayStr = getTodayYMD();
+let selectedDateStr = todayStr; // 上部サマリーに表示する選択中の日付
+let currentMonthData = null;    // 現在表示中の月データ
 let viewYear = Number(todayStr.split('-')[0]);
 let viewMonth = Number(todayStr.split('-')[1]);
 
@@ -147,7 +149,6 @@ async function submitSleepData(forceOverwrite) {
     hideLoading();
 
     if (data.status === 'confirm') {
-      // 既に記載があった場合の確認ダイアログ
       if (confirm(data.message)) {
         await submitSleepData(true);
       }
@@ -155,11 +156,12 @@ async function submitSleepData(forceOverwrite) {
     }
 
     if (data.status === 'success') {
-      // 送信完了表示
       resultBanner.textContent = `${formatDateShort(dateVal)} は合計「${data.totalFormatted}」寝ました！記録完了`;
       resultBanner.classList.remove('hidden');
 
-      // 返ってきた最新月データでキャッシュと記録画面を更新
+      // 送信した日を選択状態にしてサマリーも更新
+      selectedDateStr = dateVal;
+
       if (data.monthData) {
         setCachedMonth(data.monthData.year, data.monthData.month, data.monthData);
         if (data.monthData.year === viewYear && data.monthData.month === viewMonth) {
@@ -239,26 +241,39 @@ async function fetchAndRenderMonth(year, month, showOverlay = true) {
   }
 }
 
-function renderViewPage(monthData) {
-  document.getElementById('current-month-label').textContent = `${monthData.year}年 ${monthData.month}月`;
-  const records = monthData.records || {};
+// 上部サマリーカードを選択日付の内容で描画する
+function renderSummaryCard(targetDateStr) {
+  const records = (currentMonthData && currentMonthData.records) || {};
+  const targetCache = getCachedMonth(Number(targetDateStr.split('-')[0]), Number(targetDateStr.split('-')[1]));
+  const rec = records[targetDateStr] || (targetCache && targetCache.records && targetCache.records[targetDateStr]);
 
-  // 1. 「今日の睡眠」カードの更新（今月表示中、またはキャッシュに今日がある場合）
-  const todayCache = getCachedMonth(Number(todayStr.split('-')[0]), Number(todayStr.split('-')[1]));
-  const todayRec = records[todayStr] || (todayCache && todayCache.records && todayCache.records[todayStr]);
+  const dObj = parseDateStr(targetDateStr);
+  const wLabel = WEEKDAYS_JP[dObj.getDay()];
+  const prefix = targetDateStr === todayStr ? '今日' : '選択日';
 
-  document.getElementById('today-summary-date').textContent = `今日（${formatDateShort(todayStr)}）の睡眠`;
-  if (todayRec && todayRec.totalMinutes > 0) {
-    document.getElementById('today-total-time').textContent = todayRec.total;
+  document.getElementById('today-summary-date').textContent =
+    `${prefix}（${formatDateShort(targetDateStr)} ${wLabel}）の睡眠`;
+
+  if (rec && rec.totalMinutes > 0) {
+    document.getElementById('today-total-time').textContent = rec.total;
     const parts = [];
-    if (todayRec.mainStart) parts.push(`本眠: ${todayRec.mainStart}〜${todayRec.mainEnd}`);
-    if (todayRec.sub1Start) parts.push(`追記: ${todayRec.sub1Start}〜${todayRec.sub1End}`);
-    if (todayRec.sub2Start) parts.push(`再追記: ${todayRec.sub2Start}〜${todayRec.sub2End}`);
+    if (rec.mainStart) parts.push(`本眠: ${rec.mainStart}〜${rec.mainEnd}`);
+    if (rec.sub1Start) parts.push(`追記: ${rec.sub1Start}〜${rec.sub1End}`);
+    if (rec.sub2Start) parts.push(`再追記: ${rec.sub2Start}〜${rec.sub2End}`);
     document.getElementById('today-time-details').textContent = parts.join(' / ');
   } else {
     document.getElementById('today-total-time').textContent = '--:--';
-    document.getElementById('today-time-details').textContent = 'まだ記録がありません';
+    document.getElementById('today-time-details').textContent = '記録がありません';
   }
+}
+
+function renderViewPage(monthData) {
+  currentMonthData = monthData;
+  document.getElementById('current-month-label').textContent = `${monthData.year}年 ${monthData.month}月`;
+  const records = monthData.records || {};
+
+  // 1. 上部サマリーカードの更新
+  renderSummaryCard(selectedDateStr);
 
   // 2. 週間ブロックごとのテーブル生成（月曜〜日曜）
   const container = document.getElementById('weeks-container');
@@ -277,7 +292,6 @@ function renderViewPage(monthData) {
     const weekStartStr = formatDateYMD(weekDays[0]);
     const weekEndStr = formatDateYMD(weekDays[6]);
 
-    // 週ブロックのHTML生成
     const block = document.createElement('div');
     block.className = 'week-block';
 
@@ -292,11 +306,13 @@ function renderViewPage(monthData) {
       const rec = records[dStr];
 
       const isToday = dStr === todayStr;
+      const isSelected = dStr === selectedDateStr;
       const isFuture = dStr > todayStr;
       const isOtherMonth = (dObj.getMonth() + 1) !== monthData.month;
 
       let rowClass = [];
       if (isToday) rowClass.push('is-today');
+      if (isSelected) rowClass.push('is-selected');
       if (isOtherMonth) rowClass.push('is-other-month');
 
       let wClass = '';
@@ -307,7 +323,6 @@ function renderViewPage(monthData) {
       const hasSub = rec && (rec.sub1Start || rec.sub2Start) ? ' +' : '';
       const totalDisp = rec && rec.total ? `${rec.total}${hasSub}` : '-';
 
-      // 累計過不足の計算（今日以前の日は理想7:30を加算）
       let diffHtml = '-';
       if (!isFuture) {
         const actual = rec ? rec.totalMinutes : 0;
@@ -323,7 +338,7 @@ function renderViewPage(monthData) {
       }
 
       rowsHtml += `
-        <tr class="${rowClass.join(' ')}">
+        <tr class="${rowClass.join(' ')}" data-date="${dStr}">
           <td class="col-date">${dObj.getMonth() + 1}/${dObj.getDate()}(<span class="${wClass}">${wLabel}</span>)</td>
           <td>${timeRange}</td>
           <td><strong>${totalDisp}</strong></td>
@@ -351,6 +366,23 @@ function renderViewPage(monthData) {
         </tbody>
       </table>
     `;
+
+    // 行タップ時のイベント登録（ハイライト移動＆上部サマリー切替）
+    block.querySelectorAll('tbody tr').forEach((tr) => {
+      tr.addEventListener('click', () => {
+        const clickedDate = tr.dataset.date;
+        selectedDateStr = clickedDate;
+
+        // 選択ハイライトの切り替え
+        container.querySelectorAll('tbody tr.is-selected').forEach((el) => {
+          el.classList.remove('is-selected');
+        });
+        tr.classList.add('is-selected');
+
+        // 上部サマリーカードを更新
+        renderSummaryCard(clickedDate);
+      });
+    });
 
     container.appendChild(block);
   }
